@@ -14,6 +14,9 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
 
 @implementation NSUserActivity (WMFExtensions)
 
+static NSString *const WMFPlacesLatitudeKey = @"WMFPlacesLatitude";
+static NSString *const WMFPlacesLongitudeKey = @"WMFPlacesLongitude";
+
 + (void)wmf_navigateToActivity:(NSUserActivity *)activity {
     [[NSNotificationCenter defaultCenter] postNotificationName:WMFNavigateToActivityNotification object:activity];
 }
@@ -62,16 +65,40 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
 + (instancetype)wmf_placesActivityWithURL:(NSURL *)activityURL {
     NSURLComponents *components = [NSURLComponents componentsWithURL:activityURL resolvingAgainstBaseURL:NO];
     NSURL *articleURL = nil;
+    NSString *latitudeString = nil;
+    NSString *longitudeString = nil;
     for (NSURLQueryItem *item in components.queryItems) {
         if ([item.name isEqualToString:@"WMFArticleURL"]) {
-            NSString *articleURLString = item.value;
-            articleURL = [NSURL URLWithString:articleURLString];
-            break;
+            articleURL = [NSURL URLWithString:item.value];
+        } else if ([item.name isEqualToString:@"lat"]) {
+            latitudeString = item.value;
+        } else if ([item.name isEqualToString:@"lon"] || [item.name isEqualToString:@"long"]) {
+            longitudeString = item.value;
         }
     }
     NSUserActivity *activity = [self wmf_pageActivityWithName:@"Places"];
     activity.webpageURL = articleURL;
+
+    double latitude = 0;
+    double longitude = 0;
+    if ([self wmf_scanDouble:latitudeString into:&latitude] &&
+        [self wmf_scanDouble:longitudeString into:&longitude] &&
+        CLLocationCoordinate2DIsValid(CLLocationCoordinate2DMake(latitude, longitude))) {
+        NSMutableDictionary *userInfo = [activity.userInfo mutableCopy];
+        userInfo[WMFPlacesLatitudeKey] = @(latitude);
+        userInfo[WMFPlacesLongitudeKey] = @(longitude);
+        activity.userInfo = userInfo;
+    }
     return activity;
+}
+
+/// Parses a string representing a latitude or longitude in the form of "lat,lon" into a CLLocation object. Returns nil if the string is not in the correct format.
++ (BOOL)wmf_scanDouble:(nullable NSString *)string into:(double *)value {
+    if (string.length == 0) {
+        return NO;
+    }
+    NSScanner *scanner = [NSScanner scannerWithString:string];
+    return [scanner scanDouble:value] && scanner.isAtEnd;
 }
 
 // The page name stays "Explore": it is the activity type of Handoff and Spotlight activities that
@@ -342,6 +369,15 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
         components.queryItems = @[item];
     }
     return components.URL;
+}
+
+- (nullable CLLocation *)wmf_placesLocation {
+    NSNumber *latitude = self.userInfo[WMFPlacesLatitudeKey];
+    NSNumber *longitude = self.userInfo[WMFPlacesLongitudeKey];
+    if (![latitude isKindOfClass:[NSNumber class]] || ![longitude isKindOfClass:[NSNumber class]]) {
+        return nil;
+    }
+    return [[CLLocation alloc] initWithLatitude:latitude.doubleValue longitude:longitude.doubleValue];
 }
 
 @end

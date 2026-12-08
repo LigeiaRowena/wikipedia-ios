@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <CoreLocation/CoreLocation.h>
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSUInteger, WMFUserActivityType) {
@@ -44,6 +45,9 @@ extern NSString *const WMFNavigateToActivityNotification;
 - (nullable NSString *)wmf_searchTerm;
 
 - (nullable NSURL *)wmf_linkURL;
+
+/// Location passed via wikipedia://places?lat=<latitude>&lon=<longitude>, if valid
+- (nullable CLLocation *)wmf_placesLocation;
 
 - (NSURL *)wmf_contentURL;
 
