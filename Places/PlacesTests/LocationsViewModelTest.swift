@@ -43,4 +43,10 @@ struct LocationsViewModelTests {
             return
         }
     }
+    
+    @Test func cancellationResetsToIdle() async {
+        let viewModel = LocationsViewModel(provider: MockLocationsProvider(result: .failure(CancellationError())))
+        await viewModel.load()
+        #expect(viewModel.state == .idle)
+    }
 }

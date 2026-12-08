@@ -29,6 +29,10 @@ final class LocationsViewModel {
         state = .loading
         do {
             state = .loaded(try await provider.fetchLocations())
+        } catch is CancellationError {
+            state = .idle
+        } catch let error as URLError where error.code == .cancelled {
+            state = .idle
         } catch {
             state = .failed(error.localizedDescription)
         }
