@@ -1,87 +1,154 @@
-# Wikipedia iOS
-The official Wikipedia iOS app.
+# iOS Assignment – Wikipedia Places deep link
 
-[![Wikipedia](https://circleci.com/gh/wikimedia/wikipedia-ios.svg?style=shield)](https://github.com/wikimedia/wikipedia-ios)
-[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey.svg)](https://raw.githubusercontent.com/wikimedia/wikipedia-ios/main/LICENSE.txt)
+This repository is a fork of [wikimedia/wikipedia-ios](https://github.com/wikimedia/wikipedia-ios) (branch `assignment`) with two parts:
 
-* **License**: MIT License
-* **Source repo**: https://github.com/wikimedia/wikipedia-ios
-* **Planning (bugs & features)**: https://phabricator.wikimedia.org/project/view/782/
-* **Team page**: https://www.mediawiki.org/wiki/Wikimedia_Apps/Team/iOS
+1. **Wikipedia app (modified)**: it can be opened directly on the **Places** tab, centered on a location passed by another app.
+2. **Places app (new app made with SwiftUI)**: it fetches a list of locations, shows them in a list and opens them in Wikipedia. Users can also enter a custom location.
 
-## Building and Running
+> The original Wikipedia iOS README is available [upstream](https://github.com/wikimedia/wikipedia-ios#readme).
+> To see only the assignment changes, compare this branch with upstream `main`.
 
-Note: Your Xcode version must be at least 16.0.
-In the directory, run `./scripts/setup`.  Note: going to `scripts` directory and running `setup` will not work due to relative paths.
+## Repository layout
 
-Running `scripts/setup` will setup your computer to build and run the app. The script assumes you have Xcode installed already. It will install [homebrew](https://brew.sh), [SwiftLint](https://github.com/realm/SwiftLint), [ClangFormat](https://clang.llvm.org/docs/ClangFormat.html), and [Periphery](https://github.com/peripheryapp/periphery). It will also create a pre-commit hook that uses ClangFormat for linting Objective-C code.
+| Path | Content |
+|---|---|
+| `Wikipedia/`, `WikipediaUnitTests/`, … | Wikipedia iOS app (fork) with the deep link changes |
+| `Places/` | The new Places app (`Places.xcodeproj`) |
 
-After running `scripts/setup`, you should be able to open `Wikipedia.xcodeproj` and run the app on the iOS Simulator (using the **Wikipedia** scheme and target). If you encounter any issues, please don't hesitate to let us know via a [bug report](https://phabricator.wikimedia.org/maniphest/task/edit/form/1/?title=[BUG]&projects=wikipedia-ios-app-product-backlog,ios-bug-backlog&description=%3D%3D%3D+How+many+times+were+you+able+to+reproduce+it?%0D%0A%0D%0A%3D%3D%3D+Steps+to+reproduce%0D%0A%23+%0D%0A%23+%0D%0A%23+%0D%0A%0D%0A%3D%3D%3D+Expected+results%0D%0A%0D%0A%3D%3D%3D+Actual+results%0D%0A%0D%0A%3D%3D%3D+Screenshots%0D%0A%0D%0A%3D%3D%3D+Environments+observed%0D%0A**App+version%3A+**+%0D%0A**OS+versions%3A**+%0D%0A**Device+model%3A**+%0D%0A**Device+language%3A**+%0D%0A%0D%0A%3D%3D%3D+Regression?+%0D%0A%0D%0A+Tag++task+with+%23Regression+%0A).
+---
 
-### Required Dependencies
-If you'd rather install the development prerequisites yourself without our script:
+## Part 1 – Wikipedia changes
 
-* [**Xcode**](https://itunes.apple.com/us/app/xcode/id497799835) - The easiest way to get Xcode is from the [App Store](https://itunes.apple.com/us/app/xcode/id497799835?mt=12), but you can also download it from [developer.apple.com](https://developer.apple.com/) if you have an Apple ID registered with an Apple Developer account.
-* [**SwiftLint**](https://github.com/realm/SwiftLint) - We use this for linting Swift code.
-* [**ClangFormat**](https://clang.llvm.org/docs/ClangFormat.html) - We use this for linting Objective-C code.
-* [**Periphery**](https://github.com/peripheryapp/periphery) - We use this to find unused Swift code. Run `scripts/periphery`. See [docs/periphery.md](docs/periphery.md).
+### Deep link
 
-## Contributing
-Covered in our [contributing documentation](https://www.mediawiki.org/wiki/Wikimedia_Apps/Developing_for_the_apps#Contribute_to_iOS) on MediaWiki.
+```
+wikipedia://places?lat=<latitude>&lon=<longitude>
+```
 
-## Development Guidelines
-These are general guidelines rather than hard rules.
+- Coordinates are in decimal degrees and use `.` as the decimal separator.
+- `long` is accepted as an alias of `lon`. This matches the key used in `locations.json`.
+- **Valid coordinates:** the app switches to the Places tab in map mode, centers the map on the coordinate (about a 10 km region) and searches for top articles around it. The map is **not** re-centered on the user's current location.
+- **Missing or invalid coordinates** (not a number, trailing characters, latitude outside ±90, longitude outside ±180): Places opens with its standard behaviour.
+- Existing links keep working unchanged: `wikipedia://places` and `wikipedia://places?WMFArticleURL=…`.
 
-### Coding Guidelines
-- **Objective-C** - [Apple's Coding Guidelines for Cocoa](https://developer.apple.com/library/content/documentation/Cocoa/Conceptual/CodingGuidelines/CodingGuidelines.html)
-- **Swift** - [swift.org API Design Guidelines](https://swift.org/documentation/api-design-guidelines/)
+### Changed files
 
-### Formatting
-We use Xcode's default 4 space indentation and our `.clang-format` file with the pre-commit hook setup by `scripts/setup`. Where possible, our Swift code is automatically formatted by [SwiftLint](https://github.com/realm/SwiftLint) based on the rules defined in `.swiftlint-autocorrect.yml`.
+| File | Change |
+|---|---|
+| `Wikipedia/Code/NSUserActivity+WMFExtensions.h/.m` | Parse `lat`/`lon` in `+wmf_placesActivityWithURL:` and store them in the activity's `userInfo`, keeping the existing `WMFPage` key. New accessor `-wmf_placesLocation`. |
+| `Wikipedia/Code/WMFAppViewController.swift` | In the `.places` activity, switch to map mode and call `showLocation(_:)` when the activity carries a location. |
+| `Wikipedia/Code/PlacesViewController.swift` | New `showLocation(_:)`: builds a `PlaceSearch` for the given region and disables the next location update re-centering (`panMapToNextLocationUpdate`). |
+| `WikipediaUnitTests/Code/NSUserActivity+WMFExtensionsTest.m` | Tests for valid coordinates, the `long` alias, non-numeric values, trailing characters, out-of-range values and missing values. |
 
-### Process and Code Review Norms
-Covered in the [process document](docs/process.md).
+### Design notes
 
-### Logging
-When reading logs, note that the log levels are shortened to emoji.
-- 🗣️ Verbose
-- 💬 Debug
-- ℹ️ Info
-- ⚠️ Warning
-- 🚨 Error
+- **Reuses the app's existing routing.** The app already handles `wikipedia://places` through `NSUserActivity`, so the change extends that path instead of adding a new entry point. Cold starts are covered too: the activity is kept as `unprocessedUserActivity` until the UI is ready.
+- **Mirrors existing behaviour.** `showLocation(_:)` is modelled on the existing `showArticleURL(_:)`. Setting `currentSearch` already moves the map and runs the search.
+- **Strict parsing.** `NSScanner` is used instead of `-doubleValue`, because `-doubleValue` turns `"abc"` into `0`, which is a valid coordinate in the Gulf of Guinea.
 
- The app only writes Warning and Error messages to the console for both Debug and Release mode. If you need to log all messages temporarily during troubleshooting, update [this level](https://github.com/wikimedia/wikipedia-ios/blob/main/Wikipedia/Code/WMFLogging.h#L6) to DDLogLevelAll.  
+### Try it (simulator)
 
-### Testing
-The **Wikipedia** scheme is configured to execute the project's iOS unit tests, which can be run using the `Cmd+U` hotkey or the **Product → Test** menu bar action. In order for the tests to pass, the test device's language and region must be set to `en-US` in Settings → General → Language & Region. There is a [ticket filed](https://phabricator.wikimedia.org/T259859) to update the tests to pass regardless of language and region.
+```bash
+xcrun simctl openurl booted "wikipedia://places?lat=52.3547&lon=4.8339"
+```
 
-### Schemes and Targets
+---
 
-* **Wikipedia** - Points to production servers. 
-* **Alpha** -  Points to various staging server environments. You can adjust these environments by changing the `current` [property](WMF%20Framework/Configuration.swift#L41) of `Configuration`:
-    - An option of `appsLabsForPCS` will point to the [Apps team's staging environment](https://mobileapps.wmflabs.org) for page content.
-    - An option of `betaCluster` will point to the [MediaWiki beta cluster environment](https://www.mediawiki.org/wiki/Beta_Cluster) for most API calls. This is meant to be a more blanket environment setting, so if this value exists it will also force the beta cluster environment for page content on the article view. This beta cluster environment is also where developers can test sandbox push notifications triggered across various wikis. This is selected by default.
-    
-    The Alpha scheme also has our feature flags set to true. It displays features that are still in development. It is pushed to TestFlight as a separate app.
-* **Experimental** - For one-off builds, to demonstrate early development or prototype features. This points to production servers by default, but can be adjusted to whatever server environment is needed via temporary adjustments in `Configuration`. We also sometimes use it for design review, before features go through PR review. It is pushed to TestFlight as a separate app.
+## Part 2 – Places app
 
-* **Local Page Content Service and Announcements** - used by engineers in Debug-mode only. This has the ability to toggle different local environments within the `current` [property](WMF%20Framework/Configuration.swift#L41) of `Configuration`:
-    - An option of `localPCS` will point to a locally running [mobileapps](https://gerrit.wikimedia.org/r/q/project:mediawiki%252Fservices%252Fmobileapps) repository for page content. This is selected by default.
-    - An option of `localAnnouncements` will point to a locally running [wikifeeds](https://gerrit.wikimedia.org/r/q/project:mediawiki%252Fservices%252Fwikifeeds) repository for the announcements endpoint. This is selected by default.
-    -  All other endpoints will point to production.
-* **RTL** - Launches the app in an RTL locale using the `-AppleLocale` launch argument. This is used by engineers in Debug-mode only. 
-* **Performance Testing** - This is a duplicate scheme of Wikipedia, but uses the Release configuration in its Run step instead of Debug. We use this scheme when we manually run performance tests as a part of our pre-release checklist.  
+### Features
 
-* **WMF** - Bundles up the app logic shared between the main app and the extensions (widgets, notifications).
-* **Update Localizations** - Covered in the [localization document](docs/localization.md).
-* **Update Languages** - For adding new Wikipedia languages or updating language configurations. Covered in the [languages document](docs/languages.md).
-* **{{name}}Widget, {{name}}Notification, {{name}}Stickers** - Extensions for widgets, notifications, and stickers.
+- Fetches locations from [`locations.json`](https://raw.githubusercontent.com/abnamrocoesd/assignment-ios/main/locations.json). The `name` field is optional: one entry has no name and is shown as "Unnamed location".
+- Shows the locations in a list, with loading, error (with retry) and empty states.
+- Tapping a location opens the modified Wikipedia app on that location.
+- A **custom location** form (the "+" button):
+  - validates latitude and longitude inline;
+  - accepts both `52.35` and `52,35`, because many keyboard locales use a comma;
+  - uses a keyboard that includes the minus sign.
+- If Wikipedia can't be opened (for example, it isn't installed), an alert explains why. The result of `openURL` is used for this, so neither `canOpenURL` nor `LSApplicationQueriesSchemes` is needed.
 
-### Continuous Integration
-Covered in the [CI document](docs/ci.md).
+### Architecture
 
-### Web Development
-The article view and several other components of the app rely on web components. Instructions for working on these components are covered in the [web development document](docs/web_dev.md).
+```
+Views (SwiftUI)          LocationsListView, LocationRow, CustomLocationView
+   │
+ViewModel (@MainActor)   LocationsViewModel  — state: idle / loading / loaded / failed
+   │
+Service (protocol)       LocationsProviding  ← RemoteLocationsService (URLSession)
+   │
+Models                   Location, LocationsResponse, CustomLocationInput, WikipediaDeepLink
+```
 
-### Contact Us
-If you have any questions or comments, you can email us at ios-support[at]wikimedia dot org. We'll also gladly accept any [bug reports](https://phabricator.wikimedia.org/maniphest/task/edit/form/1/?title=[BUG]&projects=wikipedia-ios-app-product-backlog,ios-bug-backlog&description=%3D%3D%3D+How+many+times+were+you+able+to+reproduce+it?%0D%0A%0D%0A%3D%3D%3D+Steps+to+reproduce%0D%0A%23+%0D%0A%23+%0D%0A%23+%0D%0A%0D%0A%3D%3D%3D+Expected+results%0D%0A%0D%0A%3D%3D%3D+Actual+results%0D%0A%0D%0A%3D%3D%3D+Screenshots%0D%0A%0D%0A%3D%3D%3D+Environments+observed%0D%0A**App+version%3A+**+%0D%0A**OS+versions%3A**+%0D%0A**Device+model%3A**+%0D%0A**Device+language%3A**+%0D%0A**App+language%3A**+%0D%0A%0D%0A%3D%3D%3D+Regression?+%0D%0A%0D%0A+Tag++task+with+%23Regression+%0A).
+- `LocationsProviding` is a protocol, so tests inject a mock and never touch the network.
+- `WikipediaDeepLink` is the only place that knows the URL format shared with the Wikipedia app.
+- `CustomLocationInput` keeps the input validation out of the view, so it can be unit-tested.
+- The UI state is a single enum, so the view can't end up in an inconsistent state.
+
+### Swift Concurrency
+
+- The app and test targets build in **Swift 6 language mode** (complete concurrency checking). *Default Actor Isolation* is set to `nonisolated`, and only the view model is explicitly `@MainActor`.
+- Networking uses `async`/`await` (`URLSession.data(from:)`) behind an `async throws` protocol.
+- Model and service types are `Sendable`.
+- Loading starts from `.task`, so it is tied to the view's lifetime and cancelled automatically. Cancellation (`CancellationError`, `URLError.cancelled`) resets the state to `idle` instead of showing an error.
+
+### Accessibility
+
+- **List rows:** each row is a single VoiceOver element. It has the location name as label, the coordinates as value and the hint "Opens this location in Wikipedia Places". The decorative chevron is hidden from VoiceOver.
+- **Unnamed locations** are read as "Unnamed location", not as bare coordinates.
+- **Form fields** have visible labels (`LabeledContent`) instead of placeholders, plus hints with the valid ranges.
+- **Validation errors** are shown as text, not only as color.
+- **Dynamic Type:** only system text styles are used, with no fixed font sizes.
+- **Automated audit:** UI tests run `performAccessibilityAudit()` on the list and on the custom location form.
+  - Contrast and Dynamic Type checks are currently excluded. The remaining findings come from system-drawn navigation bar buttons ("Cancel", "Open"): they don't scale with Dynamic Type, because iOS offers the Large Content Viewer instead, and their colors come from the bar material. Findings also come from the system `Form` footer style.
+  - All other audit types (element description, hit region, traits, clipped text, …) are enforced.
+
+### Adaptive layout (including iPhone Duo)
+
+- The app doesn't set `UIRequiresFullScreen` and supports all orientations.
+- The layout uses only `List`/`Form`/`NavigationStack`, without fixed sizes, so it adapts when the window changes size: rotation, iPad multitasking, or the outer and inner screen of a foldable device.
+- The view model is kept in `@State`, so a size change doesn't reload the list.
+
+---
+
+## Build and run
+
+**Requirements:** Xcode 26.5 or later. The Places deployment target is iOS 26.5. Use an iOS simulator for both apps.
+
+### Wikipedia
+
+```bash
+scripts/setup_bundle_id   # answer "N" when asked to change the Team ID (not needed for the simulator)
+open Wikipedia.xcodeproj
+```
+
+Select the **Wikipedia** scheme and a simulator, then run (⌘R).
+
+`setup_bundle_id` generates `Configurations/OpenSourceDebug.xcconfig`, which is git-ignored but also required by the project.
+
+> The Wikipedia target has a SwiftLint build phase (`swiftlint --fix`). Depending on the local SwiftLint version, it may rewrite some unrelated files in `WMFComponents/` and `Widgets/`. Those changes are not part of this assignment and were not committed.
+
+### Places
+
+```bash
+open Places/Places.xcodeproj
+```
+
+Select the **Places** scheme and the **same simulator** used for Wikipedia, then run (⌘R).
+
+### Tests
+
+| Target | What it covers | How to run |
+|---|---|---|
+| `WikipediaUnitTests` → `NSUserActivity_WMFExtensions_wmf_activityForWikipediaScheme_Test` | Deep link parsing | Run that test class from the Wikipedia project |
+| `PlacesTests` (Swift Testing) | JSON decoding (including the missing name), deep link URL building, range validation, custom input parsing (`.` and `,`, invalid values), view model success / failure / cancellation with a mock service | ⌘U in the Places project |
+| `PlacesUITests` | Accessibility audit of the list and of the custom location form | ⌘U in the Places project. **Needs network access** (it loads the real JSON) |
+
+---
+
+## Assumptions and possible improvements
+
+- **Scope of the Wikipedia tests.** Only deep link parsing is unit-tested on the Wikipedia side. The navigation to the Places tab and the map positioning were verified manually: warm start, cold start and invalid input.
+- **Offline / caching.** The Places list is always fetched from the network. A local cache would let it work offline.
+- **Localization.** All user-facing strings in Places are localizable (`Text`, `String(localized:)`), but no String Catalog with translations has been added yet.
+- **Pull to refresh** on the list; for now a retry is only offered after an error.
+- **Accessibility audit.** Narrow the exclusion from whole audit types to the specific system elements, and post VoiceOver announcements when a validation error appears.
