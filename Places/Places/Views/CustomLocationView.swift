@@ -34,7 +34,6 @@ struct CustomLocationView: View {
                             .focused($focusedField, equals: .latitude)
                             .submitLabel(.next)
                             .onSubmit { focusedField = .longitude }
-                            .accessibilityLabel("Latitude")
                             .accessibilityHint("Between -90 and 90")
                             .accessibilityIdentifier("latitudeField")
                     }
@@ -51,7 +50,6 @@ struct CustomLocationView: View {
                             .focused($focusedField, equals: .longitude)
                             .submitLabel(.go)
                             .onSubmit(openIfValid)
-                            .accessibilityLabel("Longitude")
                             .accessibilityHint("Between -180 and 180")
                             .accessibilityIdentifier("longitudeField")
                     }
