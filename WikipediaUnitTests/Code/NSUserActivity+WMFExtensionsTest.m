@@ -52,4 +52,56 @@
                           @"https://en.wikipedia.org/w/index.php?search=dog&title=Special:Search&fulltext=1");
 }
 
+#pragma mark - Places
+
+- (void)testPlacesURLWithoutCoordinatesOpensPlaces {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertNil(activity.wmf_placesLocation);
+}
+
+- (void)testPlacesURLWithCoordinates {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=52.3547&lon=4.8339"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    CLLocation *location = activity.wmf_placesLocation;
+    XCTAssertNotNil(location);
+    XCTAssertEqualWithAccuracy(location.coordinate.latitude, 52.3547, 0.000001);
+    XCTAssertEqualWithAccuracy(location.coordinate.longitude, 4.8339, 0.000001);
+}
+
+- (void)testPlacesURLAcceptsLongAsLongitudeKey {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=-33.8688&long=151.2093"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqualWithAccuracy(activity.wmf_placesLocation.coordinate.latitude, -33.8688, 0.000001);
+    XCTAssertEqualWithAccuracy(activity.wmf_placesLocation.coordinate.longitude, 151.2093, 0.000001);
+}
+
+- (void)testPlacesURLWithNonNumericCoordinatesIgnoresLocation {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=abc&lon=4.8339"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertNil(activity.wmf_placesLocation);
+}
+
+- (void)testPlacesURLWithTrailingGarbageIgnoresLocation {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=52.35xyz&lon=4.83"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertNil(activity.wmf_placesLocation);
+}
+
+- (void)testPlacesURLWithOutOfRangeCoordinatesIgnoresLocation {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=91&lon=181"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertEqual(activity.wmf_type, WMFUserActivityTypePlaces);
+    XCTAssertNil(activity.wmf_placesLocation);
+}
+
+- (void)testPlacesURLWithMissingLongitudeIgnoresLocation {
+    NSURL *url = [NSURL URLWithString:@"wikipedia://places?lat=52.3547"];
+    NSUserActivity *activity = [NSUserActivity wmf_activityForWikipediaScheme:url];
+    XCTAssertNil(activity.wmf_placesLocation);
+}
+
 @end
