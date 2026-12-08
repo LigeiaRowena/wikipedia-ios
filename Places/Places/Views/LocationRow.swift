@@ -19,7 +19,7 @@ struct LocationRow: View {
                         .font(.headline)
                     Text(location.coordinates)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")

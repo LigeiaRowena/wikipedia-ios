@@ -27,31 +27,41 @@ struct CustomLocationView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Latitude", text: $input.latitudeText, prompt: Text("e.g. 52.3547"))
-                        .keyboardType(.numbersAndPunctuation)
-                        .focused($focusedField, equals: .latitude)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .longitude }
-                        .accessibilityHint("Between -90 and 90")
+                    LabeledContent("Latitude") {
+                        TextField("", text: $input.latitudeText)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.numbersAndPunctuation)
+                            .focused($focusedField, equals: .latitude)
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .longitude }
+                            .accessibilityLabel("Latitude")
+                            .accessibilityHint("Between -90 and 90")
+                            .accessibilityIdentifier("latitudeField")
+                    }
                     if input.isLatitudeInvalid {
                         Text("Latitude must be a number between -90 and 90.")
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
 
-                    TextField("Longitude", text: $input.longitudeText, prompt: Text("e.g. 4.8339"))
-                        .keyboardType(.numbersAndPunctuation)
-                        .focused($focusedField, equals: .longitude)
-                        .submitLabel(.go)
-                        .onSubmit(openIfValid)
-                        .accessibilityHint("Between -180 and 180")
+                    LabeledContent("Longitude") {
+                        TextField("", text: $input.longitudeText)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.numbersAndPunctuation)
+                            .focused($focusedField, equals: .longitude)
+                            .submitLabel(.go)
+                            .onSubmit(openIfValid)
+                            .accessibilityLabel("Longitude")
+                            .accessibilityHint("Between -180 and 180")
+                            .accessibilityIdentifier("longitudeField")
+                    }
                     if input.isLongitudeInvalid {
                         Text("Longitude must be a number between -180 and 180.")
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
                 } footer: {
-                    Text("Enter coordinates in decimal degrees.")
+                    Text("Decimal degrees, e.g. 52.3547 and 4.8339 for Amsterdam.")
                 }
             }
             .navigationTitle("Custom location")
