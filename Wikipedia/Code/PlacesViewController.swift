@@ -2048,6 +2048,19 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
         let searchResult = MWKSearchResult(articleID: 0, revID: 0, title: title, displayTitle: displayTitle, displayTitleHTML: displayTitleHTML, wikidataDescription: article.wikidataDescription, extract: article.snippet, thumbnailURL: article.thumbnailURL, index: nil, titleNamespace: nil, location: article.location)
         currentSearch = PlaceSearch(filter: .top, type: .location, origin: .user, sortStyle: .links, string: nil, region: region, localizedDescription: title, searchResult: searchResult, siteURL: articleURL.wmf_site)
     }
+    
+    /// Centers the map on `location` and searches for top articles around it, instead of the user's current location
+    /// Used by the `wikipedia://places?lat=&lon=` deeplink
+    @objc public func showLocation(_ location: CLLocation) {
+        guard view != nil else { // force view instantiation
+            return
+        }
+        // Don't let the first location update move the map back to the user's position.
+        panMapToNextLocationUpdate = false
+        let region = [location.coordinate].wmf_boundingRegion(with: 10000)
+        let description = String(format: "%.4f, %.4f", location.coordinate.latitude, location.coordinate.longitude)
+        currentSearch = PlaceSearch(filter: .top, type: .location, origin: .user, sortStyle: .links, string: nil, region: region, localizedDescription: description, searchResult: nil, siteURL: nil)
+    }
 
     fileprivate func searchForFirstSearchSuggestion() {
         if !searchSuggestionController.searches[PlaceSearchSuggestionController.completionSection].isEmpty {
