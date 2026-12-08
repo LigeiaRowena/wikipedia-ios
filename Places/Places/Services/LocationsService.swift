@@ -22,6 +22,7 @@ struct RemoteLocationsService: LocationsProviding {
         self.session = session
     }
 
+    /// Fetches locations from the remote JSON feed in asynchronous way
     func fetchLocations() async throws -> [Location] {
         let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
