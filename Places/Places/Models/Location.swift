@@ -17,6 +17,11 @@ struct Location: Decodable, Hashable, Identifiable, Sendable {
     let longitude: Double
 
     var id: String { "\(latitude),\(longitude)" }
+    
+    var coordinates: String {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(4))
+        return "\(latitude.formatted(format)), \(longitude.formatted(format))"
+    }
 
     /// The name if any, or the coordinates when the feed has no name for this location
     var displayName: String {

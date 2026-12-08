@@ -15,6 +15,7 @@ struct CustomLocationInput {
     var latitude: Double? {
         Self.parse(latitudeText, in: -90...90)
     }
+    
     var longitude: Double? {
         Self.parse(longitudeText, in: -180...180)
     }
@@ -22,6 +23,7 @@ struct CustomLocationInput {
     var isLatitudeInvalid: Bool {
         !latitudeText.isEmpty && latitude == nil
     }
+    
     var isLongitudeInvalid: Bool {
         !longitudeText.isEmpty && longitude == nil
     }
